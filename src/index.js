@@ -1,3 +1,20 @@
+function pemToBuffer(pem) {
+  const b64 = pem.replace(/-----BEGIN PRIVATE KEY-----/, "")
+    .replace(/-----END PRIVATE KEY-----/, "")
+    .replace(/\\n/g, "")
+    .replace(/\n/g, "")
+    .trim();
+  const binary = atob(b64);
+  const buf = new ArrayBuffer(binary.length);
+  const view = new Uint8Array(buf);
+  for (let i = 0; i < binary.length; i++) view[i] = binary.charCodeAt(i);
+  return buf;
+}
+
+function str2ab(str) {
+  return new TextEncoder().encode(str);
+}
+
 async function getAccessToken(env) {
   // Service Account দিয়ে Google Access Token নেওয়া
   const header = { alg: "RS256", typ: "JWT" };
@@ -12,7 +29,7 @@ async function getAccessToken(env) {
   const enc = (obj) => btoa(JSON.stringify(obj)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   const unsigned = enc(header) + "." + enc(claim);
   const key = await crypto.subtle.importKey("pkcs8",
-    str2ab(env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n")),
+    pemToBuffer(env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n")),
     { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, str2ab(unsigned));
   const jwt = unsigned + "." + btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -24,13 +41,6 @@ async function getAccessToken(env) {
   });
   const data = await res.json();
   return data.access_token;
-}
-
-function str2ab(str) {
-  const buf = new ArrayBuffer(str.length);
-  const bufView = new Uint8Array(buf);
-  for (let i = 0; i < str.length; i++) bufView[i] = str.charCodeAt(i);
-  return buf;
 }
 
 async function listDocs(projectId, token, collection) {
