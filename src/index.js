@@ -108,8 +108,12 @@ async function handleCleanup(env) {
 
 export default {
   async fetch(request, env) {
-    const msg = await handleCleanup(env);
-    return new Response(msg);
+    try {
+      const msg = await handleCleanup(env);
+      return new Response(msg);
+    } catch (e) {
+      return new Response("ERROR: " + e.message + " | STACK: " + e.stack, { status: 500 });
+    }
   },
   // Cron Trigger - দিনে ২ বার
   async scheduled(event, env, ctx) {
