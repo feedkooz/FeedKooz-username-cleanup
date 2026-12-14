@@ -1,0 +1,6 @@
+name = "FeedKooz-username-cleanup"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[triggers]
+crons = ["0 6,18 * * *"]
